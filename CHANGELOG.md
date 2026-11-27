@@ -2,7 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - 1.0.28
+## [Unreleased] - 1.0.32
+
+### 📝 Other Changes
+
+- Move the fallback Components version to 1.0.31 ([a853d08](../../commit/a853d08))
+
+## [1.0.31] - 2026-11-10
+
+### 📝 Other Changes
+
+- Upgrade to Fallout 10.5.0 ([1df054e](../../commit/1df054e))
+
+## [1.0.30] - 2026-10-17
+
+### 📝 Other Changes
+
+- Some more cleanup of the pipelines. Cleanuped up SasToken secret source. ([bfdfb51](../../commit/bfdfb51))
+- Updated to MeddlingIdiot.Fallout.Builder / Components ([eb856d2](../../commit/eb856d2))
+
+## [1.0.29] - 2026-10-15
+
+### 📝 Other Changes
+
+- trying to get to a real release ([335f99c](../../commit/335f99c))
+
+## [1.0.28] - 2026-10-15
 
 ### 📝 Other Changes
 

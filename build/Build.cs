@@ -18,7 +18,7 @@ public class Build : GitHubActionsBuild, IShowVersion, IClean, ICompile, IRestor
     // Was IPackageMultiPlatform on AzurePipelinesBuild, which existed because this repository
     // was a mirror: one build serving both the Azure DevOps feed and GitHub Packages. The
     // mirror is gone, this copy is master, and it publishes to nuget.org and nowhere else.
-    string? IHasNuGetOrg.NuGetOwner => "themeddlingidiot";
+    string IHasNuGetOrg.NuGetOwner => "themeddlingidiot";
 
     // The only publish step here, so it is the one that tags.
     bool INuGetPublish.TagsReleasesFromNuGet => true;

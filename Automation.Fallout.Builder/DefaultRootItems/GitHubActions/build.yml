@@ -69,13 +69,13 @@ jobs:
       # ----------------------------------------------------------------
       # Only solutions with mobile/native heads need workloads. The check is a heuristic on
       # project files; `dotnet workload restore` itself is what decides exactly what to install.
-      - name: Restore .NET workloads
-        shell: pwsh
-        run: |
-          $pattern = 'net\d+\.\d+-(android|ios|maccatalyst|macos|tvos)|<UseMaui>true|<RunAOTCompilation>true|<WasmBuildNative>true'
-          $needs = Get-ChildItem -Recurse -File -Include *.csproj, *.fsproj, Directory.Build.props |
-          Select-String -Pattern $pattern -Quiet
-          if ($needs) { dotnet workload restore } else { Write-Host 'No workload-dependent projects; skipping workload restore.' }
+      #- name: Restore .NET workloads
+      #  shell: pwsh
+      #  run: |
+      #    $pattern = 'net\d+\.\d+-(android|ios|maccatalyst|macos|tvos)|<UseMaui>true|<RunAOTCompilation>true|<WasmBuildNative>true'
+      #    $needs = Get-ChildItem -Recurse -File -Include *.csproj, *.fsproj, Directory.Build.props |
+      #    Select-String -Pattern $pattern -Quiet
+      #    if ($needs) { dotnet workload restore } else { Write-Host 'No workload-dependent projects; skipping workload restore.' }
           
           
       # ----------------------------------------------------------------
