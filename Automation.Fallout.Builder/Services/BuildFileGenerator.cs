@@ -5,6 +5,11 @@ namespace Automation.Fallout.Builder.Services;
 
 public static class BuildFileGenerator
 {
+    /// <summary>The storage account every MeddlingIdiot Velopack installer is uploaded to.</summary>
+    public const string VelopackBlobAccount = "meddlingidiotinstallers";
+
+    public const string VelopackBlobEndpoint = "https://" + VelopackBlobAccount + ".blob.core.windows.net";
+
     public static string GenerateBuildFile(BuildConfiguration config, DefaultBuildInfo buildInfo)
     {
         var sb = new StringBuilder();
@@ -54,6 +59,16 @@ public static class BuildFileGenerator
             {
                 sb.AppendLine($"    string IHasVelopack.VelopackIconPath => @\"{config.VelopackIconPath}\";");
             }
+        }
+
+        // IHasVelopack defaults the blob account to AFTR's staftrinstallers. A MeddlingIdiot SAS sent
+        // there fails vpk upload with 403 "Signature did not match", because the account name is part
+        // of the string to sign, so a GitHub (MeddlingIdiot) Velopack build names its own account.
+        // Azure DevOps builds are AFTR's and keep the default.
+        if (buildInfo.RequiresVelopack && config.Platform == BuildPlatform.GitHubActions)
+        {
+            sb.AppendLine($"    string IHasVelopack.AzureBlobAccount => \"{VelopackBlobAccount}\";");
+            sb.AppendLine($"    string IHasVelopack.AzureBlobEndpoint => \"{VelopackBlobEndpoint}\";");
         }
         
         if (buildInfo.RequiresTests)

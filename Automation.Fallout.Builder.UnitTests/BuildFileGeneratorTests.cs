@@ -113,6 +113,73 @@ public class BuildFileGeneratorTests
     }
 
     [Test]
+    public async Task GenerateBuildFile_GitHubVelopackBuild_NamesMeddlingIdiotBlobAccount()
+    {
+        var config = new BuildConfiguration
+        {
+            BuildType = "VelopackBuild",
+            VelopackProjectName = "MyApp",
+            Platform = BuildPlatform.GitHubActions
+        };
+        var buildInfo = new DefaultBuildInfo
+        {
+            Name = "VelopackBuild",
+            Description = "Velopack build",
+            RequiresTests = true,
+            RequiresVelopack = true
+        };
+
+        var result = BuildFileGenerator.GenerateBuildFile(config, buildInfo);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(result).Contains("string IHasVelopack.AzureBlobAccount => \"meddlingidiotinstallers\";");
+            await Assert.That(result).Contains(
+                "string IHasVelopack.AzureBlobEndpoint => \"https://meddlingidiotinstallers.blob.core.windows.net\";");
+        }
+    }
+
+    [Test]
+    public async Task GenerateBuildFile_AzureDevOpsVelopackBuild_KeepsDefaultBlobAccount()
+    {
+        var config = new BuildConfiguration
+        {
+            BuildType = "VelopackBuild",
+            VelopackProjectName = "MyApp",
+            Platform = BuildPlatform.AzureDevOps
+        };
+        var buildInfo = new DefaultBuildInfo
+        {
+            Name = "VelopackBuild",
+            Description = "Velopack build",
+            RequiresTests = true,
+            RequiresVelopack = true
+        };
+
+        var result = BuildFileGenerator.GenerateBuildFile(config, buildInfo);
+
+        await Assert.That(result).DoesNotContain("AzureBlob");
+    }
+
+    [Test]
+    public async Task GenerateBuildFile_NonVelopackBuild_OmitsBlobAccount()
+    {
+        var config = new BuildConfiguration { BuildType = "PackageBuild", Platform = BuildPlatform.GitHubActions };
+        var buildInfo = new DefaultBuildInfo
+        {
+            Name = "PackageBuild",
+            Description = "Package build",
+            RequiresTests = true,
+            RequiresPackaging = true,
+            RequiresVelopack = false
+        };
+
+        var result = BuildFileGenerator.GenerateBuildFile(config, buildInfo);
+
+        await Assert.That(result).DoesNotContain("AzureBlobAccount");
+    }
+
+    [Test]
     public async Task GenerateBuildFile_VelopackBuild_WithIcon_GeneratesCorrectOutput()
     {
         var config = new BuildConfiguration
