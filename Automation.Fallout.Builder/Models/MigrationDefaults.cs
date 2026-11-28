@@ -43,22 +43,29 @@ public static class MigrationDefaults
     public const string TargetFramework = "net10.0";
 
     /// <summary>
-    /// SDK 10.0.400's MSBuild binds NuGet.Frameworks 7.9.0.0 when it evaluates
-    /// [MSBuild]::GetTargetFrameworkIdentifier, and the copy beside the build host wins probing, so
-    /// an older one makes every target that parses a project die with a manifest mismatch.
-    /// Fallout.Common 10.4.0 dragged in NuGet.Packaging 6.14.3 (NuGet.Frameworks 6.14.3.1) and did
-    /// exactly that. 10.5.0 depends on 7.9.0 itself, so this pin now restates what arrives
-    /// transitively; it stays explicit so a repository that overrides Fallout.Common, or a later
-    /// Fallout that moves its NuGet line, cannot drift away from <see cref="SdkVersion"/> unnoticed.
+    /// The .NET SDK written into global.json, with rollForward latestFeature.
     /// </summary>
-    public const string NuGetPackagingVersion = "7.9.0";
+    /// <remarks>
+    /// Migrations used to pin NuGet.Packaging in build/_build.csproj to match the NuGet.Frameworks
+    /// this SDK's MSBuild binds; that pin is now removed, and NuGet.Packaging comes from
+    /// Fallout.Common alone. Fallout.Common 10.5.0 brings 7.9.0, and a Fallout build on SDK 11.0.100
+    /// (NuGet.Frameworks 8.0.0.0) compiles cleanly with it.
+    /// </remarks>
+    public const string SdkVersion = "11.0.100";
+
+    /// <summary>The package the old NuGet.Frameworks pin was written against; migrate removes it.</summary>
+    public const string RetiredNuGetPackagingPin = "NuGet.Packaging";
+
+    public const string GitVersionToolPackageId = "gitversion.tool";
 
     /// <summary>
-    /// The .NET SDK written into global.json. Must stay in step with <see cref="NuGetPackagingVersion"/>:
-    /// a different feature band ships a different NuGet.Frameworks and re-opens the mismatch above.
+    /// GitVersion.Tool version for PackageDownload and the tool manifest. Stays on the 6.x line while
+    /// <see cref="FalloutCommonVersion"/> does: Fallout.Common 10.5.0's GitVersion wrapper passes
+    /// Windows-style switches (/output json, /nofetch, /updateassemblyinfo) and reads PreReleaseTag
+    /// from the JSON. GitVersion 7 accepts only POSIX switches (--output, --no-fetch), renames
+    /// PreReleaseTag to PreReleaseLabel and nests GitVersion.yml under calculation:/output:, so a
+    /// 7.x pin breaks every build that asks for a version. Move to 7 only with a Fallout that speaks it.
     /// </summary>
-    public const string SdkVersion = "10.0.400";
-
     public const string GitVersionToolVersion = "6.8.2";
 
     public const string ReportGeneratorVersion = "5.5.11";

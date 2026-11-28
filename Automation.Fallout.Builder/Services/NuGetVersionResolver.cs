@@ -101,7 +101,8 @@ public static class NuGetVersionResolver
         output.Contains("Unauthorized", StringComparison.OrdinalIgnoreCase) ||
         output.Contains("403", StringComparison.Ordinal);
 
-    private static int Compare(string left, string right)
+    /// <summary>Compares the numeric parts of two versions; a pre-release label is ignored.</summary>
+    internal static int Compare(string left, string right)
     {
         var leftParts = NumericParts(left);
         var rightParts = NumericParts(right);
@@ -120,6 +121,7 @@ public static class NuGetVersionResolver
 
     private static int[] NumericParts(string version) =>
         version.Split('+')[0]
+            .Split('-')[0]
             .Split('.')
             .Select(part => int.TryParse(part, out var number) ? number : 0)
             .ToArray();

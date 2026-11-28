@@ -22,8 +22,15 @@ public static class RootItemMigrator
     private static readonly string[] SupersededGlobalTools = { "nuke.globaltool", "fallout.cli" };
 
     /// <summary>
-    /// Replaces the nuke.globaltool entry in .config/dotnet-tools.json with fallout.cli.
+    /// Replaces the nuke.globaltool entry in .config/dotnet-tools.json with
+    /// <see cref="MigrationDefaults.GlobalToolPackageId"/>, and raises a Fallout CLI or GitVersion
+    /// pin left behind by an earlier migration. A repository migrated while 10.4.0 was current keeps
+    /// restoring 10.4.0 otherwise, and 'dotnet tool restore' nags about it on every build.
     /// </summary>
+    /// <remarks>
+    /// Pins are only ever raised, never lowered, so a repository that deliberately moved ahead keeps
+    /// its version.
+    /// </remarks>
     public static string? MigrateToolManifest(string manifestJson, string globalToolVersion, out bool changed)
     {
         changed = false;
@@ -47,7 +54,13 @@ public static class RootItemMigrator
                 continue;
             }
 
-            migrated[tool.Key] = tool.Value?.DeepClone();
+            var entry = tool.Value?.DeepClone();
+
+            var minimumVersion = MinimumToolVersion(tool.Key, globalToolVersion);
+            if (minimumVersion != null && entry is JsonObject pinned && RaiseVersion(pinned, minimumVersion))
+                changed = true;
+
+            migrated[tool.Key] = entry;
         }
 
         if (!changed)
@@ -56,6 +69,34 @@ public static class RootItemMigrator
         manifest["tools"] = migrated;
 
         return JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine;
+    }
+
+    private static string? MinimumToolVersion(string toolId, string globalToolVersion)
+    {
+        if (string.Equals(toolId, MigrationDefaults.GlobalToolPackageId, StringComparison.OrdinalIgnoreCase))
+            return globalToolVersion;
+
+        if (string.Equals(toolId, MigrationDefaults.GitVersionToolPackageId, StringComparison.OrdinalIgnoreCase))
+            return MigrationDefaults.GitVersionToolVersion;
+
+        return null;
+    }
+
+    private static bool RaiseVersion(JsonObject tool, string minimumVersion)
+    {
+        var current = tool["version"]?.GetValue<string>();
+        if (current != null)
+        {
+            var comparison = NuGetVersionResolver.Compare(current, minimumVersion);
+
+            // 10.5.0-rc.4 and 10.5.0 compare equal on their numbers, but the release is the newer.
+            var preReleaseOfMinimum = comparison == 0 && current.Contains('-') && !minimumVersion.Contains('-');
+            if (comparison > 0 || (comparison == 0 && !preReleaseOfMinimum))
+                return false;
+        }
+
+        tool["version"] = minimumVersion;
+        return true;
     }
 
     /// <summary>

@@ -158,10 +158,7 @@ public static class MigrateCommand
         var pins = new[]
         {
             (PackageId: MigrationPackageVersionResolver.FalloutCommonPackageId, Version: versions.FalloutCommon),
-            (PackageId: MigrationPackageVersionResolver.ComponentsPackageId, Version: versions.Components),
-            // BuildProjectMigrator writes this reference bare like the others, so it needs a
-            // PackageVersion here too or restore fails with NU1010.
-            (PackageId: "NuGet.Packaging", Version: MigrationDefaults.NuGetPackagingVersion)
+            (PackageId: MigrationPackageVersionResolver.ComponentsPackageId, Version: versions.Components)
         };
 
         var xml = propsXml;
@@ -258,7 +255,7 @@ public static class MigrateCommand
                 return;
 
             workspace.WriteText(manifestPath, migrated,
-                $"Replaced the legacy global tool with {MigrationDefaults.GlobalToolPackageId} {options.ResolvedGlobalToolVersion}");
+                $"Pinned {MigrationDefaults.GlobalToolPackageId} {options.ResolvedGlobalToolVersion} (and GitVersion.Tool at least {MigrationDefaults.GitVersionToolVersion})");
         }
         catch (Exception ex)
         {

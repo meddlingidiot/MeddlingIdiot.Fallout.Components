@@ -94,18 +94,31 @@ public class BuildProjectMigratorTests
     }
 
     /// <summary>
-    /// A NuGet.Frameworks older than the 7.9.0.0 that SDK 10.0.400's MSBuild binds (Fallout.Common
-    /// 10.4.0 brought 6.14.3.1) makes every target that parses a project fail. Fallout.Common
-    /// 10.5.0 depends on 7.9.0 itself, but the migration still pins it explicitly so a project
-    /// that overrides the Fallout version cannot fall back into the mismatch.
+    /// Earlier migrations pinned NuGet.Packaging to match the SDK's NuGet.Frameworks. Fallout.Common
+    /// supplies it now, so migrate removes the pin rather than writing one.
     /// </summary>
     [Test]
-    public async Task Migrate_PinsNuGetPackagingToMatchTheSdk()
+    public async Task Migrate_RemovesTheOldNuGetPackagingPin()
+    {
+        var pinned = BlindlyRenamedProject.Replace(
+            """<PackageReference Include="Fallout.Common" Version="10.1.0" />""",
+            """<PackageReference Include="Fallout.Common" Version="10.1.0" /><PackageReference Include="NuGet.Packaging" Version="7.9.0" />""");
+
+        var result = BuildProjectMigrator.Migrate(pinned, new MigrationOptions());
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(result.Xml).DoesNotContain("NuGet.Packaging");
+            await Assert.That(result.Xml).Contains("Fallout.Common");
+        }
+    }
+
+    [Test]
+    public async Task Migrate_AddsNoNuGetPackagingPin()
     {
         var result = BuildProjectMigrator.Migrate(BlindlyRenamedProject, new MigrationOptions());
 
-        await Assert.That(result.Xml)
-            .Contains($"""Include="NuGet.Packaging" Version="{MigrationDefaults.NuGetPackagingVersion}" """.TrimEnd());
+        await Assert.That(result.Xml).DoesNotContain("NuGet.Packaging");
     }
 
     [Test]

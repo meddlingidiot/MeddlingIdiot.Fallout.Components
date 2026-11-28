@@ -1,4 +1,5 @@
 using Automation.Fallout.Builder.Services;
+using Automation.Fallout.Builder.Models;
 
 namespace Automation.Fallout.Builder.UnitTests;
 
@@ -65,9 +66,7 @@ public class RootItemMigratorTests
     [Test]
     public async Task MigrateToolManifest_ReportsNoChangeWhenAlreadyMigrated()
     {
-        var alreadyMigrated = NukeToolManifest
-            .Replace("nuke.globaltool", "fallout.globaltool")
-            .Replace("\"nuke\"", "\"fallout\"");
+        var alreadyMigrated = FalloutToolManifest("10.5.0", MigrationDefaults.GitVersionToolVersion);
 
         var result = RootItemMigrator.MigrateToolManifest(alreadyMigrated, "10.5.0", out var changed);
 
@@ -77,6 +76,71 @@ public class RootItemMigratorTests
             await Assert.That(result).IsNull();
         }
     }
+
+    [Test]
+    public async Task MigrateToolManifest_RaisesAStaleFalloutPin()
+    {
+        // A repository migrated while 10.4.0 was current otherwise restores 10.4.0 for good.
+        var stale = FalloutToolManifest("10.4.0", MigrationDefaults.GitVersionToolVersion);
+
+        var result = RootItemMigrator.MigrateToolManifest(stale, "10.5.0", out var changed);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(changed).IsTrue();
+            await Assert.That(ToolVersion(result!, "fallout.globaltool")).IsEqualTo("10.5.0");
+            await Assert.That(ToolVersion(result!, "gitversion.tool")).IsEqualTo(MigrationDefaults.GitVersionToolVersion);
+        }
+    }
+
+    [Test]
+    public async Task MigrateToolManifest_RaisesAStaleGitVersionPin()
+    {
+        var result = RootItemMigrator.MigrateToolManifest(FalloutToolManifest("10.5.0", "6.5.1"), "10.5.0", out var changed);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(changed).IsTrue();
+            await Assert.That(ToolVersion(result!, "gitversion.tool")).IsEqualTo(MigrationDefaults.GitVersionToolVersion);
+        }
+    }
+
+    [Test]
+    public async Task MigrateToolManifest_RaisesAPreReleaseOfTheTargetVersion()
+    {
+        var result = RootItemMigrator.MigrateToolManifest(
+            FalloutToolManifest("10.5.0-rc.4", MigrationDefaults.GitVersionToolVersion), "10.5.0", out var changed);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(changed).IsTrue();
+            await Assert.That(ToolVersion(result!, "fallout.globaltool")).IsEqualTo("10.5.0");
+        }
+    }
+
+    [Test]
+    public async Task MigrateToolManifest_NeverLowersANewerPin()
+    {
+        var ahead = FalloutToolManifest("10.6.0", "6.9.0");
+
+        var result = RootItemMigrator.MigrateToolManifest(ahead, "10.5.0", out var changed);
+
+        using (Assert.Multiple())
+        {
+            await Assert.That(changed).IsFalse();
+            await Assert.That(result).IsNull();
+        }
+    }
+
+    private static string FalloutToolManifest(string falloutVersion, string gitVersionVersion) =>
+        NukeToolManifest
+            .Replace("nuke.globaltool", "fallout.globaltool")
+            .Replace("\"nuke\"", "\"fallout\"")
+            .Replace("10.0.0", falloutVersion)
+            .Replace("6.5.1", gitVersionVersion);
+
+    private static string? ToolVersion(string manifest, string toolId) =>
+        System.Text.Json.Nodes.JsonNode.Parse(manifest)!["tools"]![toolId]!["version"]!.GetValue<string>();
 
     [Test]
     public async Task MigrateBuildScript_PointsTempDirectoryAtFallout()

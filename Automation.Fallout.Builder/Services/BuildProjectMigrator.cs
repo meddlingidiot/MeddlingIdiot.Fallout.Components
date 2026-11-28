@@ -96,9 +96,15 @@ public static class BuildProjectMigrator
         UpsertPackageReference(root, "Fallout.Common", versions.FalloutCommon, centrallyManaged, notes);
         UpsertPackageReference(root, componentsId, versions.Components, centrallyManaged, notes);
 
-        // Not a Fallout package: this overrides the NuGet.Packaging that Fallout.Common transitively
-        // pulls so the build host's NuGet.Frameworks matches the SDK's. See MigrationDefaults.
-        UpsertPackageReference(root, "NuGet.Packaging", MigrationDefaults.NuGetPackagingVersion, centrallyManaged, notes);
+        // Earlier migrations pinned NuGet.Packaging to match the SDK's NuGet.Frameworks. Fallout.Common
+        // supplies it now, so a stale pin only holds the build back. See MigrationDefaults.SdkVersion.
+        foreach (var reference in ByLocalName(root, "PackageReference")
+                     .Where(r => string.Equals(Include(r), MigrationDefaults.RetiredNuGetPackagingPin, StringComparison.OrdinalIgnoreCase))
+                     .ToList())
+        {
+            notes.Add($"Removed the {MigrationDefaults.RetiredNuGetPackagingPin} pin - Fallout.Common supplies it");
+            reference.Remove();
+        }
     }
 
     private static void UpsertPackageReference(XElement root, string packageId, string version, bool centrallyManaged,

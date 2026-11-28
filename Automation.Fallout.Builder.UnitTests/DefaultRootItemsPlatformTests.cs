@@ -27,9 +27,7 @@ public class DefaultRootItemsPlatformTests
 
     /// <summary>
     /// The SDK floor is the whole point of shipping global.json. It pins the feature band rather than
-    /// an exact patch: the band decides which NuGet.Frameworks MSBuild binds, and that has to agree
-    /// with the NuGet.Packaging pinned into build/_build.csproj or project parsing fails outright.
-    /// latestFeature keeps newer patches usable without re-opening that mismatch.
+    /// an exact patch, and latestFeature keeps newer patches and bands usable.
     /// </summary>
     [Test]
     [Arguments(BuildPlatform.GitHubActions)]
