@@ -125,7 +125,7 @@ public static class MigrateCommand
             var buildDirectory = Path.GetDirectoryName(Path.GetFullPath(buildProject))!;
             var propsFile = CentralPackageManagement.FindPropsFile(buildDirectory, workspace.Root);
             var propsXml = propsFile == null ? null : workspace.ReadText(propsFile);
-            var centrallyManaged = propsXml != null && CentralPackageManagement.IsEnabled(propsXml);
+            var centrallyManaged = CentralPackageManagement.IsEnabledFor(propsXml, original);
 
             if (centrallyManaged)
             {

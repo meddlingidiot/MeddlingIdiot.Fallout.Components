@@ -114,6 +114,29 @@ public class CentralPackageManagementTests : IAsyncDisposable
         await Assert.That(CentralPackageManagement.IsEnabled(propsFile)).IsTrue();
     }
 
+    [Test]
+    public async Task IsEnabledFor_ProjectOptsOut_IsDisabled()
+    {
+        const string project = """
+                               <Project Sdk="Microsoft.NET.Sdk">
+                                 <PropertyGroup>
+                                   <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+                                 </PropertyGroup>
+                               </Project>
+                               """;
+
+        await Assert.That(CentralPackageManagement.IsEnabledFor(PropsFile, project)).IsFalse();
+    }
+
+    [Test]
+    public async Task IsEnabledFor_ProjectSilent_FollowsPropsFile()
+    {
+        const string project = """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup /></Project>""";
+
+        await Assert.That(CentralPackageManagement.IsEnabledFor(PropsFile, project)).IsTrue();
+        await Assert.That(CentralPackageManagement.IsEnabledFor(null, project)).IsFalse();
+    }
+
     #endregion
 
     #region UpsertPackageVersion

@@ -190,8 +190,8 @@ public static class NuGetPackageInstaller
             }
 
             var propsFile = CentralPackageManagement.FindPropsFile(projectDirectory, repositoryRoot);
-            var centrallyManaged = propsFile != null &&
-                                   CentralPackageManagement.IsEnabled(await File.ReadAllTextAsync(propsFile));
+            var centrallyManaged = CentralPackageManagement.IsEnabledFor(
+                propsFile == null ? null : await File.ReadAllTextAsync(propsFile), projectXml);
 
             if (centrallyManaged)
             {

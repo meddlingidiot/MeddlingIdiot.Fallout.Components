@@ -66,6 +66,24 @@ public static class CentralPackageManagement
         return !bool.TryParse(property.Value.Trim(), out var enabled) || enabled;
     }
 
+    /// <summary>
+    /// Whether central package management actually applies to one project: a props file must enable
+    /// it, and the project must not opt itself out. NuGet imports Directory.Packages.props before the
+    /// project body, so a ManagePackageVersionsCentrally of false in the project wins - Fallout's own
+    /// _build.csproj template sets exactly that, and a bare PackageReference there fails with NU1015.
+    /// </summary>
+    public static bool IsEnabledFor(string? propsXml, string projectXml)
+    {
+        if (propsXml == null || !IsEnabled(propsXml))
+            return false;
+
+        var property = ByLocalName(XDocument.Parse(projectXml), "ManagePackageVersionsCentrally").LastOrDefault();
+        if (property == null)
+            return true;
+
+        return !bool.TryParse(property.Value.Trim(), out var enabled) || enabled;
+    }
+
     /// <summary>Adds or corrects the PackageVersion entry for a package in Directory.Packages.props.</summary>
     public static XmlEditResult UpsertPackageVersion(string propsXml, string packageId, string version)
     {
