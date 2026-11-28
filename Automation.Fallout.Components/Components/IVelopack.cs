@@ -16,6 +16,25 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
     IHasCodeSigning,
     IDoTag
 {
+    /// <summary>
+    /// The project named by <see cref="IHasVelopack.VelopackProjectName"/>, wherever it sits in the
+    /// solution. Solution.GetProject only searches top-level projects, so an app inside a solution
+    /// folder (src/ in an .slnx) came back null and was reported as "VelopackProjectName not provided".
+    /// </summary>
+    Project FindVelopackProject()
+    {
+        Assert.False(string.IsNullOrEmpty(VelopackProjectName), "VelopackProjectName not provided");
+
+        var project = Solution.AllProjects
+            .SingleOrDefault(x => string.Equals(x.Name, VelopackProjectName, StringComparison.Ordinal));
+
+        Assert.NotNull(project,
+            $"VelopackProjectName '{VelopackProjectName}' does not match any project in {Solution.Path}. " +
+            $"Projects: {string.Join(", ", Solution.AllProjects.Select(x => x.Name))}");
+
+        return project!;
+    }
+
     [Parameter("Version of the Velopack CLI (vpk) to install. Defaults to the newest release.")]
     string? VelopackCliVersion => TryGetValue(() => VelopackCliVersion);
 
@@ -88,13 +107,7 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
                 return;
             }
 
-            var velopackProject = Solution.GetProject(VelopackProjectName);
-            if (string.IsNullOrEmpty(velopackProject?.Name) || string.IsNullOrEmpty(VelopackProjectName))
-            {
-                Serilog.Log.Warning("VelopackProjectName not provided, skipping building...");
-                Assert.False(true, "VelopackProjectName not provided");
-                return;
-            }
+            var velopackProject = FindVelopackProject();
 
             var version = GitVersion?.FullSemVer ?? "0.0.0-local";
             var releaseType = version.Contains("beta") ? "Prerelease" : "Stable";
@@ -142,13 +155,7 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
         .Description("Build Velopack release package")
         .Executes(() =>
         {
-            var velopackProject = Solution.GetProject(VelopackProjectName);
-            if (string.IsNullOrEmpty(velopackProject?.Name) || string.IsNullOrEmpty(VelopackProjectName))
-            {
-                Serilog.Log.Warning("VelopackProjectName not provided, skipping building...");
-                Assert.False(true, "VelopackProjectName not provided");
-                return;
-            }
+            var velopackProject = FindVelopackProject();
             
             var version = GitVersion?.FullSemVer.Replace('+', '-') ?? "0.0.0-local";
             var isMainBranch = GitVersion?.BranchName.Equals("main", StringComparison.OrdinalIgnoreCase) ?? false;
@@ -289,13 +296,7 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
                 Serilog.Log.Warning("AZURE_BLOB_SAS_TOKEN not provided, skipping upload");
                 return;
             }
-            var velopackProject = Solution.GetProject(VelopackProjectName);
-            if (string.IsNullOrEmpty(velopackProject?.Name) || string.IsNullOrEmpty(VelopackProjectName))
-            {
-                Serilog.Log.Warning("VelopackProjectName not provided, skipping building...");
-                Assert.False(true, "VelopackProjectName not provided");
-                return;
-            }
+            var velopackProject = FindVelopackProject();
             
             var isMainBranch = GitVersion?.BranchName.Equals("main", StringComparison.OrdinalIgnoreCase) ?? false;
             var releaseType = isMainBranch ? "Stable" : "Prerelease";
