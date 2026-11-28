@@ -109,8 +109,10 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
 
             var velopackProject = FindVelopackProject();
 
-            var version = GitVersion?.FullSemVer ?? "0.0.0-local";
-            var releaseType = version.Contains("beta") ? "Prerelease" : "Stable";
+            // Decide the channel by branch, as BuildVelopack and ReleaseVelopack do. Prerelease labels are the
+            // branch name, so checking the version for "beta" no longer identifies a prerelease.
+            var isMainBranch = GitVersion?.BranchName.Equals("main", StringComparison.OrdinalIgnoreCase) ?? false;
+            var releaseType = isMainBranch ? "Stable" : "Prerelease";
             var channel = $"{VelopackProjectName}-{releaseType}-{VelopackChannel}";
             var downloadDir = VelopackPublishDirectory;
 

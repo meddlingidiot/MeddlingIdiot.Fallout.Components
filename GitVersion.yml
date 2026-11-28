@@ -12,19 +12,21 @@ branches:
     regex: ^master$|^main$
     is-main-branch: true
     track-merge-target: false
+  # Label prereleases with the branch name (feature/velopack-splash -> 1.0.24-velopack-splash.1) so two
+  # branches can never publish the same version. A shared "beta" label let them collide on the feed.
   feature:
     mode: ContinuousDelivery
-    label: beta
+    label: '{BranchName}'
     increment: Patch
-    regex: ^feature(s)?[/-]
+    regex: ^feature(s)?[/-](?<BranchName>.+)
     source-branches: ['main']
     is-main-branch: false
     pre-release-weight: 30000
   bugfix:
     mode: ContinuousDelivery
-    label: beta
+    label: '{BranchName}'
     increment: Patch
-    regex: ^bugfix(es)?[/-]
+    regex: ^bugfix(es)?[/-](?<BranchName>.+)
     source-branches: ['main']
     is-main-branch: false
     pre-release-weight: 30000
