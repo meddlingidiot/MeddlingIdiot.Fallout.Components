@@ -248,6 +248,16 @@ class Build : TestBuild, IMyLint { /* ... */ }
 | [`ICreateGitHubRelease`](Automation.Fallout.Components/Components/ICreateGitHubRelease.cs) | GitHub | Creates a GitHub release from the tag, with milestone notes and assets |
 | [`IPublishBlazorWasm`](Automation.Fallout.Components/Components/IPublishBlazorWasm.cs) | GitHub | Publishes Blazor WASM and deploys `wwwroot` to a static-site repository |
 
+**Containers** — see [Containers](#-containers):
+
+| Component | Target | Does |
+|---|---|---|
+| [`IContainerImage`](Automation.Fallout.Components/Components/IContainerImage.cs) | `ContainerImage` | `docker buildx build` after `Test`, tagged `sha-<commit>`, SemVer and (on `main`) `latest`. **Builds only — never pushes** |
+| [`IPushContainerImage`](Automation.Fallout.Components/Components/IPushContainerImage.cs) | `PushContainerImage` | Pushes those tags. Server builds only, never pull requests, `--force-container-push` locally |
+| [`IDeployComposeLocal`](Automation.Fallout.Components/Components/IDeployComposeLocal.cs) | `DeployLocal`, `LogsLocal`, `DownLocal`, `ResetLocal` | Runs the fresh image under Docker Compose on this machine and waits for its health URL |
+| [`IDeployComposeRemote`](Automation.Fallout.Components/Components/IDeployComposeRemote.cs) | `DeployRemote` | SSHes to the server with a pinned host key and has its deploy script run `--deploy-tag`. Refuses `latest` |
+| [`ISmokeTest`](Automation.Fallout.Components/Components/ISmokeTest.cs) | `SmokeTest` | Makes the requests the build lists and fails on any that answer unexpectedly |
+
 ---
 
 ## 🔧 Parameter reference
@@ -269,6 +279,13 @@ command line, in `.fallout/parameters.json`, or via environment variable.
 | `GitHubOwner` / `GitHubToken` | Required — throws if absent (token falls back to `GITHUB_TOKEN`) | `IHasGitHubPackages` |
 | `PublishTarget` | `Auto` — detects the CI platform; pushes nothing on a local run | `IPackageMultiPlatform` |
 | `VelopackProjectName`, `VelopackChannel`, `KeepMaxReleases`, … | See the interface | `IHasVelopack` |
+| `ContainerImageName` | Required — throws if absent | `IHasContainerImage` |
+| `ContainerRegistry`, `ContainerDockerfile`, `ContainerContext`, `ContainerPlatform` | `ghcr.io`, `Dockerfile`, `.`, `linux/amd64` | `IHasContainerImage` |
+| `ForceContainerPush` | `false` | `IHasContainerImage` |
+| `ContainerRegistryUser` / `ContainerRegistryToken` | `GITHUB_ACTOR` / `GITHUB_TOKEN` | `IHasContainerImage` |
+| `DeployTag` | Required by `DeployRemote`; must be `sha-…` or `x.y.z` | `IHasComposeDeploy` |
+| `DeployHost` / `DeploySshKey` / `DeployKnownHosts` | `DEPLOY_HOST` / `DEPLOY_SSH_KEY` / `DEPLOY_KNOWN_HOSTS` | `IHasComposeDeploy` |
+| `SmokeBaseUrl` | Required when checks are declared | `ISmokeTest` |
 
 > The defaults above are the ones in code. `BreakBuildOnWarnings` defaults to **true** and
 > `MinCoverageThreshold` to **0** — a fresh build is strict about warnings and silent about
@@ -289,11 +306,77 @@ the composition is visible and editable in your repo.
 | `PackageBuild` | + changelog, NuGet package, tag, announce | Libraries published to a feed |
 | `VelopackBuild` | + Velopack installer, tag, announce | Desktop apps with auto-update |
 | `PackageAndVelopackBuild` | + both package and installer | Ships as a library *and* an app |
+| `ContainerBuild` | + container image, push, local and remote deploy, smoke test | Services that ship as a container |
 
 > The `DefaultBuilds` classes and the scaffolder's interface lists are maintained separately and do
 > not currently match — `DefaultBuilds/TestBuild.cs` implements the packaging and Velopack
 > components too, while a scaffolded `TestBuild` gets only the test set. Prefer the scaffolded
 > composition, and read the class before inheriting it.
+
+---
+
+## 🐳 Containers
+
+For a repository that ships a Docker image and deploys it with Docker Compose. Added in the
+version after 1.0.37.
+
+```
+Test ──▶ ContainerImage ──┬──▶ PushContainerImage          (CI)
+                          └──▶ DeployLocal ──▶ SmokeTest    (your machine)
+
+DeployRemote ──▶ SmokeTest                                  (CI deploy job; deploys an existing tag)
+```
+
+A consuming build names its image and, for deploys, how to reach it:
+
+```csharp
+// List again every interface whose members you override: C# only allows an explicit interface
+// member on a class that names the interface itself, not one that inherits it.
+class Build : ContainerBuild, IHasContainerImage, IHasComposeDeploy, ISmokeTest
+{
+    public static int Main() => Execute<Build>(x => ((ITest)x).Test);
+
+    string IHasContainerImage.ContainerImageName => "owner/app";
+    string[] IHasContainerImage.ContainerLocalTags => ["app:local"];
+
+    string[] IHasComposeDeploy.ComposeLocalServices => ["db", "app"];   // never a TLS proxy
+    string? IHasComposeDeploy.ComposeLocalHealthUrl => "http://localhost:5090/healthz";
+    string? IHasComposeDeploy.DeployHealthUrl => "https://example.com/healthz";
+
+    IReadOnlyList<SmokeCheck> ISmokeTest.SmokeChecks =>
+    [
+        new("/healthz", HttpStatusCode.OK),
+        new("/account", HttpStatusCode.Found, LocationStartsWith: "/login"),
+    ];
+}
+```
+
+The conventions:
+
+- **Tags.**
+  - `sha-<short commit>`, always, and first: it is the only tag a deploy may name.
+  - The SemVer, for people reading the registry.
+  - `latest` only from `main`, and never deployable.
+  - The rules live in [`ContainerTagDecision`](Automation.Fallout.Components/Components/ContainerTagDecision.cs),
+    tested without Docker.
+- **Build arguments.**
+  - `APP_VERSION`, `GIT_SHA` and `BUILD_CREATED` are passed to every build.
+  - A Dockerfile that declares them can stamp the version into the app and OCI labels.
+  - One that doesn't declare them is unaffected.
+- **Outputs.**
+  - `artifacts/container/tags.txt` and `deploy-tag.txt`.
+  - On GitHub Actions, also the step output `tag`, so a later job deploys exactly what was built.
+- **Local deploys.**
+  - Run under their own Compose project (`<repo>-local`), with `.env.local`, which must hold only
+    safe values: test keys and placeholders.
+  - Name `ComposeLocalServices` when the compose file has a service that must never start off
+    the server.
+- **Remote deploys** happen on the server.
+  - `DeployRemote` connects as `DeployHost` and sends only the tag. The host's `authorized_keys`
+    should force the key to run a deploy script, which reads the tag from `SSH_ORIGINAL_COMMAND`.
+  - The server's secrets never leave it: Compose interpolates `${…}` on the machine that runs it,
+    so driving Compose remotely would need them on the runner.
+  - The host key must be pinned with `DeployKnownHosts`; an unknown host is refused.
 
 ---
 
