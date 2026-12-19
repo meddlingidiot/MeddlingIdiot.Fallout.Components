@@ -142,4 +142,35 @@ public class ChangelogFormatterTests
             await Assert.That(Render("  feat: padded | a1 | Ann  ")).Contains("- feat: padded ([a1](../../commit/a1))");
         }
     }
+
+    [Test]
+    public async Task Release_notes_leave_out_the_commit_links()
+    {
+        // The links are relative to a GitHub page; in an installed app they lead nowhere.
+        var notes = new StringBuilder();
+        ChangelogFormatter.AppendCommits(notes, ["feat: add a thing|abc1234|Someone"], linkCommits: false);
+
+        await Assert.That(notes.ToString()).Contains("- feat: add a thing" + Environment.NewLine);
+        await Assert.That(notes.ToString()).DoesNotContain("abc1234");
+    }
+
+    [Test]
+    public async Task The_previous_release_is_the_newest_tag_that_is_not_this_one()
+    {
+        await Assert.That(ChangelogFormatter.PreviousReleaseTag(["v1.4.0", "v1.3.0"], "v1.5.0")).IsEqualTo("v1.4.0");
+    }
+
+    [Test]
+    public async Task An_already_tagged_release_still_starts_after_the_one_before()
+    {
+        // A rerun of a tagged commit must not find "no changes" between the tag and itself.
+        await Assert.That(ChangelogFormatter.PreviousReleaseTag(["v1.5.0", "v1.4.0"], "v1.5.0")).IsEqualTo("v1.4.0");
+    }
+
+    [Test]
+    public async Task Tags_that_are_not_releases_are_ignored_and_none_means_the_whole_history()
+    {
+        await Assert.That(ChangelogFormatter.PreviousReleaseTag(["experiment", "v0.9.0"], "v1.0.0")).IsEqualTo("v0.9.0");
+        await Assert.That(ChangelogFormatter.PreviousReleaseTag(["experiment"], "v1.0.0")).IsNull();
+    }
 }

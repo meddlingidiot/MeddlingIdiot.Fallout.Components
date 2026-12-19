@@ -95,6 +95,56 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
         return installed.FileExists() ? installed : null;
     }
 
+    /// <summary>
+    /// Writes this release's notes - the commits since the previous release, grouped the way
+    /// CHANGELOG.md groups them - to a file for <c>vpk pack --releaseNotes</c>, and returns its
+    /// path. Null when git could not be asked, in which case the package simply has no notes.
+    /// </summary>
+    /// <remarks>
+    /// Velopack carries the notes in the package and in the release feed, which is what lets an
+    /// installed app show what an available update changes before downloading it. Without
+    /// them every asset's NotesMarkdown is empty and there is nothing to show.
+    ///
+    /// Only this release's commits, not the whole changelog: the feed keeps one entry per
+    /// release, so an app several releases behind reads each one's notes in turn.
+    /// </remarks>
+    string? WriteVelopackReleaseNotes()
+    {
+        try
+        {
+            var currentTag = $"v{GitVersion?.MajorMinorPatch}";
+
+            var tagsProcess = ProcessTasks.StartProcess("git", "tag --sort=-version:refname",
+                workingDirectory: RootDirectory, logOutput: false);
+            tagsProcess.AssertZeroExitCode();
+            var previousTag = ChangelogFormatter.PreviousReleaseTag(
+                tagsProcess.Output.Select(x => x.Text), currentTag);
+
+            var range = previousTag is null ? "HEAD" : $"{previousTag}..HEAD";
+            var logProcess = ProcessTasks.StartProcess("git",
+                $"log {range} --pretty=format:\"%s|%h|%an\" --no-merges",
+                workingDirectory: RootDirectory, logOutput: false);
+            logProcess.AssertZeroExitCode();
+
+            var notes = new System.Text.StringBuilder();
+            ChangelogFormatter.AppendCommits(notes, logProcess.Output.Select(x => x.Text), linkCommits: false);
+
+            var path = RootDirectory / ".tmp" / "velopack-release-notes.md";
+            path.Parent.CreateDirectory();
+            File.WriteAllText(path, notes.ToString());
+
+            Serilog.Log.Information("Release notes since {PreviousTag} written to {Path}",
+                previousTag ?? "the first commit", path);
+            return path;
+        }
+        catch (Exception ex)
+        {
+            // Notes are a courtesy. A release without them is still a release.
+            Serilog.Log.Warning(ex, "Could not write Velopack release notes; packing without them");
+            return null;
+        }
+    }
+
     Target PreVelopack => t => t
         .DependsOn<ITest>(x => x.Test)
         .DependsOn<IUpdateChangelog>()
@@ -247,6 +297,12 @@ public interface IVelopack : IFalloutBuild, IHasSolution, IHasConfiguration, IHa
             if (splashPath is not null)
             {
                 vpkArgs += $" --splashImage \"{splashPath}\"";
+            }
+
+            var releaseNotesPath = WriteVelopackReleaseNotes();
+            if (releaseNotesPath is not null)
+            {
+                vpkArgs += $" --releaseNotes \"{releaseNotesPath}\"";
             }
 
             var vpkToolPath = ResolveVelopackCli();
