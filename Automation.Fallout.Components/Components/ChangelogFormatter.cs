@@ -40,6 +40,22 @@ public static class ChangelogFormatter
             ? $"## [{versionLabel}] - {releaseDate}"
             : $"## [Unreleased] - {versionLabel}";
 
+    /// <summary>
+    /// The release this one's notes start after: the newest <c>v</c> tag that is not the
+    /// release's own. Null when there is none, so the notes cover the whole history.
+    /// </summary>
+    /// <param name="tagsNewestFirst">The output of <c>git tag --sort=-version:refname</c>.</param>
+    /// <param name="currentTag">This release's tag, <c>v{MajorMinorPatch}</c>, whether or not it exists yet.</param>
+    /// <remarks>
+    /// The release's own tag is skipped rather than taken to be the start, because a build of a
+    /// commit that is already tagged (a rerun, or a local build after TagRelease) would otherwise
+    /// find no commits at all and ship "No changes recorded".
+    /// </remarks>
+    public static string? PreviousReleaseTag(IEnumerable<string> tagsNewestFirst, string currentTag) =>
+        tagsNewestFirst
+            .Select(x => x.Trim())
+            .FirstOrDefault(x => x.StartsWith('v') && !string.Equals(x, currentTag, StringComparison.Ordinal));
+
     /// <summary>Which heading a commit subject belongs under.</summary>
     public static CommitKind Classify(string message)
     {
@@ -70,7 +86,11 @@ public static class ChangelogFormatter
     /// Appends the categorised commit lists for one version. Lines without a hash are skipped;
     /// no usable lines at all says so rather than leaving an empty heading.
     /// </summary>
-    public static void AppendCommits(StringBuilder changelog, IEnumerable<string> gitLogLines)
+    /// <param name="linkCommits">
+    /// Follow each entry with a link to its commit. The links are relative to a GitHub page, so
+    /// leave them out of text shown anywhere else - the release notes an installed app reads, say.
+    /// </param>
+    public static void AppendCommits(StringBuilder changelog, IEnumerable<string> gitLogLines, bool linkCommits = true)
     {
         var grouped = new Dictionary<CommitKind, List<string>>();
 
@@ -86,7 +106,7 @@ public static class ChangelogFormatter
             if (!grouped.TryGetValue(kind, out var items))
                 grouped[kind] = items = [];
 
-            items.Add($"- {message} ([{hash}](../../commit/{hash}))");
+            items.Add(linkCommits ? $"- {message} ([{hash}](../../commit/{hash}))" : $"- {message}");
         }
 
         if (grouped.Count == 0)
