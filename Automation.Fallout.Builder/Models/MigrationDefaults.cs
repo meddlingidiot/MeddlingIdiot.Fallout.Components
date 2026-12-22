@@ -20,11 +20,11 @@ public static class MigrationDefaults
     /// <remarks>
     /// Bump this only when the Fallout.Common line moves. This package carries a hard dependency on
     /// one exact <see cref="FalloutCommonVersion"/>, and a pair that disagrees fails restore with
-    /// NU1605. 1.0.31 is the first release built against Fallout.Common 10.5.0; 1.0.24 through
-    /// 1.0.30 build against 10.4.0. The AFTR feed's 1.0.14-beta.2 that once sat here does not exist
-    /// under this id.
+    /// NU1605. 1.0.40 is the first release built against Fallout.Common 10.5.1; 1.0.31 through
+    /// 1.0.39 build against 10.5.0, and 1.0.24 through 1.0.30 against 10.4.0. The AFTR feed's
+    /// 1.0.14-beta.2 that once sat here does not exist under this id.
     /// </remarks>
-    public const string ComponentsVersion = "1.0.31";
+    public const string ComponentsVersion = "1.0.40";
 
     /// <summary>
     /// The Fallout CLI package id. The tool ships under two ids: fallout.globaltool carries the
