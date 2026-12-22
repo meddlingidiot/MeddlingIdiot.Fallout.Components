@@ -55,10 +55,10 @@
     </ItemGroup>
 
     <ItemGroup>
-      <!-- On upstream's public 10.x line, not the unlisted 11.0.x one. 10.5.0 depends on
+      <!-- On upstream's public 10.x line, not the unlisted 11.0.x one. 10.5.1 depends on
            NuGet.Packaging 7.9.0 itself, matching the pin in build/_build.csproj. -->
-      <PackageReference Include="Fallout.Build" Version="10.5.0" />
-      <PackageReference Include="Fallout.Common" Version="10.5.0" />
+      <PackageReference Include="Fallout.Build" Version="10.5.1" />
+      <PackageReference Include="Fallout.Common" Version="10.5.1" />
       <PackageReference Include="SharpZipLib" Version="1.4.2" />
     </ItemGroup>
 

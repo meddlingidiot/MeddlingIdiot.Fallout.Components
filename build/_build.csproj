@@ -10,7 +10,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Fallout.Common" Version="10.5.0" />
+    <PackageReference Include="Fallout.Common" Version="10.5.1" />
     <!-- Automation.Fallout.Components is deliberately a ProjectReference below and not a
          PackageReference: this repository builds itself with its own components, so the build has
          to compile against the working tree rather than whatever was last published. -->

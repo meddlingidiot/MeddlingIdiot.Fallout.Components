@@ -10,7 +10,7 @@ public static class MigrationDefaults
     /// A blind Nuke -> Fallout rename leaves the old Nuke.Common version behind (e.g. 10.1.0), which
     /// resolves an unrelated 10.x Fallout.Common from nuget.org and fails restore with NU1605.
     /// </summary>
-    public const string FalloutCommonVersion = "10.5.0";
+    public const string FalloutCommonVersion = "10.5.1";
 
     /// <summary>
     /// The MeddlingIdiot.Fallout.Components version to pin when the project still references one of
@@ -35,10 +35,10 @@ public static class MigrationDefaults
 
     /// <summary>
     /// Version of the Fallout CLI written into .config/dotnet-tools.json in place of nuke.globaltool.
-    /// Kept on <see cref="FalloutCommonVersion"/>'s line: fallout.cli has no 10.5.0 build, so pinning
+    /// Kept on <see cref="FalloutCommonVersion"/>'s line: fallout.cli has no 10.5.1 build, so pinning
     /// that id at this version fails 'dotnet tool restore'.
     /// </summary>
-    public const string GlobalToolVersion = "10.5.0";
+    public const string GlobalToolVersion = "10.5.1";
 
     public const string TargetFramework = "net10.0";
 
@@ -48,7 +48,7 @@ public static class MigrationDefaults
     /// <remarks>
     /// Migrations used to pin NuGet.Packaging in build/_build.csproj to match the NuGet.Frameworks
     /// this SDK's MSBuild binds; that pin is now removed, and NuGet.Packaging comes from
-    /// Fallout.Common alone. Fallout.Common 10.5.0 brings 7.9.0, and a Fallout build on SDK 11.0.100
+    /// Fallout.Common alone. Fallout.Common 10.5.1 brings 7.9.0, and a Fallout build on SDK 11.0.100
     /// (NuGet.Frameworks 8.0.0.0) compiles cleanly with it.
     /// </remarks>
     public const string SdkVersion = "11.0.100";
@@ -60,7 +60,7 @@ public static class MigrationDefaults
 
     /// <summary>
     /// GitVersion.Tool version for PackageDownload and the tool manifest. Stays on the 6.x line while
-    /// <see cref="FalloutCommonVersion"/> does: Fallout.Common 10.5.0's GitVersion wrapper passes
+    /// <see cref="FalloutCommonVersion"/> does: Fallout.Common 10.5.1's GitVersion wrapper passes
     /// Windows-style switches (/output json, /nofetch, /updateassemblyinfo) and reads PreReleaseTag
     /// from the JSON. GitVersion 7 accepts only POSIX switches (--output, --no-fetch), renames
     /// PreReleaseTag to PreReleaseLabel and nests GitVersion.yml under calculation:/output:, so a
