@@ -20,6 +20,11 @@ namespace Automation.Fallout.Components.Components;
 /// stamp them into the app and its OCI labels; one that does not is unaffected.
 /// </para>
 /// <para>
+/// Passes each of <see cref="IHasContainerImage.ContainerBuildSecrets"/> as a BuildKit secret read from
+/// the environment (see <see cref="ContainerSecretArguments"/>), for a Dockerfile that needs a token
+/// it must not bake into the image.
+/// </para>
+/// <para>
 /// Writes the tags to <c>artifacts/container/tags.txt</c> and the deployable one to
 /// <c>artifacts/container/deploy-tag.txt</c>, and on GitHub Actions also to the step's outputs as
 /// <c>tag</c>, so a later job can deploy exactly what this one built.
@@ -59,6 +64,11 @@ public interface IContainerImage : IFalloutBuild, IHasContainerImage, IHasGitVer
             var tagArguments = plan.Tags.Select(tag => $"--tag {image}:{tag}")
                 .Concat(ContainerLocalTags.Select(tag => $"--tag {tag}"));
 
+            var secretArguments = ContainerSecretArguments.Arguments(ContainerBuildSecrets);
+            foreach (var missing in ContainerSecretArguments.Missing(ContainerBuildSecrets,
+                         Environment.GetEnvironmentVariable))
+                Serilog.Log.Warning("Container build secret {Secret} is not set; the build gets no value for it", missing);
+
             var arguments = string.Join(' ',
             [
                 "buildx build",
@@ -67,6 +77,7 @@ public interface IContainerImage : IFalloutBuild, IHasContainerImage, IHasGitVer
                 $"--build-arg APP_VERSION={GitVersion.SemVer}",
                 $"--build-arg GIT_SHA={GitVersion.Sha}",
                 $"--build-arg BUILD_CREATED={DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}",
+                .. secretArguments,
                 .. tagArguments,
                 // Into the local image store, so a local deploy and the push step both find it.
                 "--load",
