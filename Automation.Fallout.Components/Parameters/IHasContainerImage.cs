@@ -35,6 +35,14 @@ public interface IHasContainerImage : IFalloutBuild
     /// </summary>
     string[] ContainerLocalTags => [];
 
+    /// <summary>
+    /// BuildKit secrets for the image build: each secret's id, and the environment variable its value is read
+    /// from, e.g. <c>{ ["github_packages_token"] = "GITHUB_PACKAGES_TOKEN" }</c> for a Dockerfile that restores
+    /// from a private feed. Passed as <c>--secret id=…,env=…</c>, so the value never reaches the command line,
+    /// a layer or the image history. None by default.
+    /// </summary>
+    IReadOnlyDictionary<string, string> ContainerBuildSecrets => new Dictionary<string, string>();
+
     [Parameter("Push from a developer machine - Default is 'false'")]
     bool ForceContainerPush => TryGetValue<bool?>(() => ForceContainerPush) ?? false;
 
